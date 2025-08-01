@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Prediksi Kualitas Red Wine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .input-style {
+      border: 1px solid #e5e7eb;
+      border-radius: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: white;
+    }
+    .input-style:focus {
+      outline: none;
+      border-color: #ef4444;
+      box-shadow: 0 0 0 1.5px #ef4444;
+    }
+  </style>
+</head>
+<body class="bg-rose-50 min-h-screen flex items-center justify-center p-6">
+
+  <div class="bg-white rounded-3xl shadow-2xl overflow-hidden max-w-5xl w-full grid grid-cols-1 md:grid-cols-2">
+    
+    <!-- Gambar di kiri -->
+    <div class="h-full">
+      <img
+        src="https://cdn.fccellars.com/wp-content/uploads/2024/01/Red-Wine-in-Calgary.jpg"
+        alt="Red wine image"
+        class="w-full h-full object-cover"
+      />
+    </div>
+
+    <!-- Form di kanan -->
+    <div class="p-8 md:p-10">
+      <h1 class="text-2xl md:text-3xl font-extrabold text-rose-700 mb-4 text-center">PREDIKSI KUALITAS RED WINE</h1>
+      <p class="text-center text-gray-600 mb-6">
+        Masukkan nilai data kimia dari red wine untuk mengetahui apakah kualitasnya <strong>baik</strong> atau <strong>buruk</strong>.
+      </p>
+      
+      <form id="wineForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-gray-700 mb-1">Volatile Acidity</label>
+          <input type="number" step="any" name="volatile_acidity" class="w-full input-style" required>
+        </div>
+        <div>
+          <label class="block text-gray-700 mb-1">Sulphates</label>
+          <input type="number" step="any" name="sulphates" class="w-full input-style" required>
+        </div>
+        <div>
+          <label class="block text-gray-700 mb-1">Alcohol</label>
+          <input type="number" step="any" name="alcohol" class="w-full input-style" required>
+        </div>
+        <div>
+          <label class="block text-gray-700 mb-1">Density</label>
+          <input type="number" step="any" name="density" class="w-full input-style" required>
+        </div>
+        <div>
+          <label class="block text-gray-700 mb-1">Total Sulfur Dioxide</label>
+          <input type="number" step="any" name="total_sulfur_dioxide" class="w-full input-style" required>
+        </div>
+
+        <div class="col-span-full flex flex-col items-center mt-4 gap-2">
+          <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-6 py-2 rounded-lg text-lg transition">
+            🎯 Prediksi Sekarang
+          </button>
+          <button type="button" id="resetBtn" class="text-rose-500 hover:underline text-sm">
+            🔄 Ulangi Prediksi
+          </button>
+          <button type="button" id="btnGood" class="text-green-600 hover:underline text-sm">
+            ✅ Gunakan Data Baik
+          </button>
+          <button type="button" id="btnBad" class="text-red-600 hover:underline text-sm">
+            ❌ Gunakan Data Buruk
+          </button>
+        </div>
+      </form>
+
+      <div id="resultContainer" class="mt-6 hidden">
+        <div id="resultCard" class="p-4 rounded-xl shadow text-white text-center text-xl font-semibold"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("wineForm");
+    const resultContainer = document.getElementById("resultContainer");
+    const resultCard = document.getElementById("resultCard");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const goodExample = {
+      alcohol: 11.5,
+      sulphates: 0.65,
+      "volatile acidity": 0.3,
+      density: 0.9958,
+      "total sulfur dioxide": 0.35
+    };
+
+    const badExample = {
+      alcohol: 9.2,
+      sulphates: 0.35,
+      "volatile acidity": 0.7,
+      density: 0.9982,
+      "total sulfur dioxide": 0.10
+    };
+
+    function fillForm(example) {
+      form.elements["alcohol"].value = example.alcohol;
+      form.elements["sulphates"].value = example.sulphates;
+      form.elements["volatile_acidity"].value = example["volatile acidity"];
+      form.elements["density"].value = example.density;
+      form.elements["total_sulfur_dioxide"].value = example["total sulfur dioxide"];
+    }
+
+    document.getElementById("btnGood").addEventListener("click", () => {
+      fillForm(goodExample);
+      resultContainer.classList.add("hidden");
+    });
+
+    document.getElementById("btnBad").addEventListener("click", () => {
+      fillForm(badExample);
+      resultContainer.classList.add("hidden");
+    });
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData.entries());
+
+      try {
+        const response = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            alcohol: parseFloat(data.alcohol),
+            sulphates: parseFloat(data.sulphates),
+            "volatile acidity": parseFloat(data.volatile_acidity),
+            density: parseFloat(data.density),
+            "total sulfur dioxide": parseFloat(data.total_sulfur_dioxide)
+          })
+        });
+
+        const result = await response.json();
+        resultContainer.classList.remove("hidden");
+        resultCard.className = "p-4 rounded-xl text-white text-center text-xl font-semibold transition-all duration-500";
+
+        if (result.prediction.includes("Baik")) {
+          resultCard.classList.add("bg-green-500");
+        } else {
+          resultCard.classList.add("bg-red-500");
+        }
+
+        resultCard.innerText = `Kualitas Wine: ${result.prediction}`;
+      } catch (err) {
+        resultContainer.classList.remove("hidden");
+        resultCard.className = "p-4 rounded-xl bg-yellow-400 text-black text-center text-lg font-semibold";
+        resultCard.innerText = "❌ Terjadi kesalahan saat memproses prediksi.";
+      }
+    });
+
+    resetBtn.addEventListener("click", function () {
+      form.reset();
+      resultContainer.classList.add("hidden");
+    });
+  </script>
+
+</body>
+</html>
